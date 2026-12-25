@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#192536">
+    <title>AI Trading Assistant</title>
+
+    <style>
+        body {
+            background-color: #101722;
+            color: white;
+            font-family: Arial;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #00d4aa;
+        }
+    .card {
+    background-color: #1c2938;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+}
+
+.card h3 {
+    color: #9aabba;
+}
+
+.card p {
+    font-size: 24px;
+    font-weight: bold;
+}</style>
+</head>
+<body>
+
+    <h1>AI Trading Assistant</h1>
+
+<p>Dashboard Trading XAUUSD</p>
+
+<div class="card">
+    <h3>Balance</h3>
+    <p>$1,000</p>
+</div>
+
+<div class="card">
+    <h3>Profit</h3>
+    <p>$0.00</p>
+</div>
+
+<div class="card">
+    <h3>Risk</h3>
+    <p>1%</p>
+</div>
+
+
+    
+
+<h2>Kalkulator Risiko XAUUSD</h2>
+
+<div class="card">
+    <label>Modal akun ($)</label>
+    <input type="number" id="balance" value="1000">
+
+    <br><br>
+
+    <label>Risiko (%)</label>
+    <input type="number" id="risk" value="1">
+
+    <br><br>
+
+    <label>Harga Entry</label>
+    <input type="number" id="entry" step="0.01" placeholder="Contoh: 2650.00">
+
+    <br><br>
+
+    <label>Harga Stop Loss</label>
+    <input type="number" id="stop" step="0.01" placeholder="Contoh: 2645.00">
+
+    <br><br>
+
+    <label>Tick Size broker</label>
+    <input type="number" id="tickSize" step="0.00001" placeholder="Isi sesuai broker">
+
+    <br><br>
+
+    <label>Tick Value broker ($)</label>
+    <input type="number" id="tickValue" step="0.01" placeholder="Isi sesuai broker">
+
+    <br><br>
+
+    <button type="button" id="calculateBtn">
+        Hitung Risiko
+    </button>
+
+    <p id="result">Hasil perhitungan akan muncul di sini.</p>
+</div>
+
+<h2>Jurnal Trading XAUUSD</h2>
+
+<div class="card">
+
+    <label>Jenis Transaksi</label>
+    <select id="tradeType">
+        <option value="BUY">BUY</option>
+        <option value="SELL">SELL</option>
+    </select>
+
+    <br><br>
+
+    <label>Hasil Trading</label>
+    <select id="tradeResult">
+        <option value="WIN">WIN</option>
+        <option value="LOSS">LOSS</option>
+        <option value="BE">BREAK EVEN</option>
+    </select>
+
+    <br><br>
+
+    <label>Harga Entry</label>
+    <input type="number" id="tradeEntry" step="0.01">
+
+    <br><br>
+
+    <label>Profit / Loss ($)</label>
+    <input type="number" id="tradeProfit" step="0.01">
+
+    <br><br>
+
+    <button type="button" id="saveTrade">
+        Simpan Transaksi
+    </button>
+    <div id="journalStats"></div>
+    <p id="journalMessage">
+        Belum ada transaksi.
+    </p>
+
+</div>
+
+<script>    
+document.getElementById("calculateBtn").addEventListener("click", function() {
+
+    const balance = Number(document.getElementById("balance").value);
+    const risk = Number(document.getElementById("risk").value);
+    const entry = Number(document.getElementById("entry").value);
+    const stop = Number(document.getElementById("stop").value);
+    const tickSize = Number(document.getElementById("tickSize").value);
+    const tickValue = Number(document.getElementById("tickValue").value);
+
+    const result = document.getElementById("result");
+
+    if (
+        balance <= 0 || risk <= 0 || risk > 100 ||
+        entry <= 0 || stop <= 0 ||
+        tickSize <= 0 || tickValue <= 0 ||
+        entry === stop
+    ) {
+        result.textContent = "Periksa kembali semua angka yang kamu masukkan.";
+        return;
+    }
+
+    const riskMoney = balance * risk / 100;
+    const distance = Math.abs(entry - stop);
+    const riskPerLot = (distance / tickSize) * tickValue;
+    const lot = riskMoney / riskPerLot;
+
+    result.textContent =
+        "Uang yang berisiko: $" + riskMoney.toFixed(2) +
+        " | Jarak SL: " + distance.toFixed(2) +
+        " | Perkiraan lot: " + lot.toFixed(2);
+});
+
+
+// SIMPAN DAN TAMPILKAN JURNAL TRADING
+const saveTradeButton = document.getElementById("saveTrade");
+const journalMessage = document.getElementById("journalMessage");
+
+function tampilkanJurnal() {
+    const trades = JSON.parse(
+        localStorage.getItem("tradingJournal") || "[]"
+    );
+const total = trades.length;
+const wins = trades.filter(t => t.result === "WIN").length;
+const losses = trades.filter(t => t.result === "LOSS").length;
+const breakeven = trades.filter(t => t.result === "BE").length;
+
+const winRate = (wins + losses) > 0
+    ? (wins / (wins + losses) * 100).toFixed(1)
+    : 0;
+
+const totalProfit = trades.reduce(
+    (sum, t) => sum + Number(t.profit || 0), 0
+);
+
+document.getElementById("journalStats").innerHTML =
+    "Total Transaksi: " + total +
+    " | WIN: " + wins +
+    " | LOSS: " + losses +
+    " | BE: " + breakeven +
+    " | Win Rate: " + winRate + "%" +
+    " | Total P/L: $" + totalProfit.toFixed(2);
+    if (trades.length === 0) {
+        journalMessage.textContent = "Belum ada transaksi.";
+        return;
+    }
+
+    journalMessage.innerHTML = trades.map((trade, index) =>
+        `<p>
+            ${index + 1}. ${trade.type} | ${trade.result}
+            | Entry: ${trade.entry}
+            | P/L: $${trade.profit}
+        </p>`
+    ).join("");
+}
+
+saveTradeButton.addEventListener("click", function () {
+    const type = document.getElementById("tradeType").value;
+    const result = document.getElementById("tradeResult").value;
+    const entry = Number(document.getElementById("tradeEntry").value);
+    const profit = Number(document.getElementById("tradeProfit").value);
+
+    if (!entry || !Number.isFinite(profit)) {
+        alert("Isi Harga Entry dan Profit / Loss terlebih dahulu.");
+        return;
+    }
+
+    const trades = JSON.parse(
+        localStorage.getItem("tradingJournal") || "[]"
+    );
+
+    trades.push({ type, result, entry, profit });
+
+    localStorage.setItem("tradingJournal", JSON.stringify(trades));
+
+    tampilkanJurnal();
+
+    document.getElementById("tradeEntry").value = "";
+    document.getElementById("tradeProfit").value = "";
+});
+
+tampilkanJurnal();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js");
+  });
+}
+</script>
+</body>
+</html>
